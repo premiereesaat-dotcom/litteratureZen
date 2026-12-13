@@ -60,7 +60,7 @@
       ${dessin('telephone', 'ic grand')}
       <div>
         <h2>Installer l'appli sur ton téléphone</h2>
-        <p>Encre s'installe comme une application : une icône sur ton écran d'accueil, en plein écran, et ça marche sans réseau une fois ouvert une première fois.</p>
+        <p>Encre s'installe comme une application : une icône sur ton écran d'accueil, en plein écran ( il faut juste laisser le temps à l'appli de s'installer , de 2 à 10 minutes), et ça marche sans réseau une fois ouvert une première fois.</p>
         <p><button class="btn principal" data-installer ${invite ? '' : 'hidden'}>Installer l'appli</button></p>
         <div class="deux">
           <div><h3>iPhone, iPad</h3><ol><li>Ouvre le site dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li><li>Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li></ol></div>
