@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icône Encre : une plume à encre dessinée au trait, et une ligne surlignée. -->
+  <rect width="512" height="512" rx="96" fill="#1d2b64"/>
+  <path d="M60 402c60-44 104 16 166-14s104-44 166 0" fill="none" stroke="#fff35c" stroke-width="36" stroke-linecap="round"/>
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M198 70h116v172l-58 98-58-98z"/>
+    <path d="M256 238v54"/>
+    <circle cx="256" cy="226" r="10" fill="#ffffff"/>
+    <path d="M198 128h116"/>
+  </g>
+</svg>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encre · bac de français</title>
+<meta name="claude:search" content="Parcours de révision pour l'épreuve anticipée de français du bac en première technologique. On y joue à surligner des figures de style dans de vrais extraits, on retourne des cartes mémo, on range des notions par famille et on répond à des quiz avec explications. Une copie dessinée au trait et des pictogrammes à l'encre accompagnent chaque module. Site éducatif, révisions de français, méthode du commentaire et de l'oral.">
+<meta name="description" content="Bac de français en première technologique : méthodes pas à pas, jeux, quiz et fiches mémo, sans panique.">
+<meta name="theme-color" content="#1d2b64">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Encre">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bandeau">
+  <div class="bandeau-in">
+    <a href="#" class="marque"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6h16v26l-8 14-8-14z"/><path d="M32 30v8"/><path d="M10 58c8-6 14 2 22-2s14-6 22 0" stroke="#fff35c"/></svg>Encre<small>bac de français · première techno</small></a>
+    <button class="btn-tete" data-respirer aria-label="Respirer une minute"><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><circle cx="32" cy="32" r="8"/><circle cx="32" cy="32" r="20"/></svg><span>Respirer</span></button>
+  </div>
+</header>
+<main id="vue"><p class="chargement">Chargement…</p></main>
+<div id="respire" class="respire" hidden>
+  <div class="respire-in">
+    <div class="rond"></div>
+    <p data-r-texte aria-live="polite"></p>
+    <p class="petit">Six respirations, une minute. Le stress baisse, la mémoire revient.</p>
+    <button class="btn" data-r-fermer>Fermer</button>
+  </div>
+</div>
+<footer class="pied">Dessins au trait, à la main, en SVG. Aucune donnée n'est envoyée : ta progression reste sur ton appareil. Programme et épreuves vérifiés pour juin 2027 (BO spécial n° 4 du 17 septembre 2026).</footer>
+<noscript><p class="chargement">Active JavaScript pour utiliser ce parcours.</p></noscript>
+<script src="svg.js"></script>
+<script src="plan.js"></script>
+<script src="positionnement.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
