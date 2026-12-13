@@ -11,7 +11,7 @@
 
   /* ---------- Progression enregistrée dans le navigateur ---------- */
   const CLE = 'encre-francais-v1';
-  let etat = { modules: {}, oeuvres: {}, horsBac: {}, test: null };
+  let etat = { modules: {}, oeuvres: {}, horsBac: {}, brouillons: {}, test: null };
   try { const s = JSON.parse(localStorage.getItem(CLE)); if (s && s.modules) etat = Object.assign(etat, s); } catch (e) { /* stockage indisponible */ }
   let stockageOk = true;
   const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { stockageOk = false; } };
@@ -20,6 +20,7 @@
   /* Mon parcours : chaque module compte pour le bac, sauf si l'élève le range en culture générale.
      Dans un module d'œuvres, une activité liée à une autre œuvre que celle de la classe devient un bonus. */
   etat.horsBac = etat.horsBac || {};
+  etat.brouillons = etat.brouillons || {};
   const dansBac = id => !etat.horsBac[id];
   const actDansBac = (id, a) => {
     if (a.oeuvre == null) return true;
@@ -60,12 +61,13 @@
       ${dessin('telephone', 'ic grand')}
       <div>
         <h2>Installer l'appli sur ton téléphone</h2>
-        <p>Encre s'installe comme une application : une icône sur ton écran d'accueil, en plein écran ( il faut juste laisser le temps à l'appli de s'installer , de 2 à 10 minutes), et ça marche sans réseau une fois ouvert une première fois.</p>
+        <p>Encre s'installe comme une application : une icône sur ton écran d'accueil, en plein écran, et ça marche sans réseau une fois ouvert une première fois.</p>
         <p><button class="btn principal" data-installer ${invite ? '' : 'hidden'}>Installer l'appli</button></p>
         <div class="deux">
           <div><h3>iPhone, iPad</h3><ol><li>Ouvre le site dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li><li>Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li></ol></div>
           <div><h3>Android</h3><ol><li>Ouvre le site dans <b>Chrome</b>.</li><li>Touche le menu <b>⋮</b> en haut à droite.</li><li>Choisis <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>).</li></ol></div>
         </div>
+        <p class="patience"><b>Patience :</b> l'installation peut prendre de 2 à 10 minutes, le temps que le téléphone prépare l'appli et télécharge tous les modules. Ne relance pas l'installation et reste connecté, en wifi de préférence. L'icône apparaît ensuite toute seule sur l'écran d'accueil.</p>
       </div>
     </section>`;
 
@@ -208,7 +210,7 @@
     if (!d || !d.activites[k]) return vueModule(id);
     const a = d.activites[k], n = d.activites.length;
     vue.innerHTML = `<nav class="fil"><a href="#">Accueil</a> · <a href="#${id}">${esc(p.titre)}</a> · ${k + 1}/${n}</nav>
-      <h1>${esc(a.titre)}</h1><p class="consigne">${esc(a.consigne || '')}</p>
+      <h1>${esc(a.titre)}</h1>${actDansBac(id, a) ? '' : '<p class="petit">Bonus de culture générale : cette œuvre n\'est pas celle de ta classe.</p>'}<p class="consigne">${esc(a.consigne || '')}</p>
       <div id="zone" class="zone"></div>
       <nav class="suite rangee">${k > 0 ? `<a class="btn discret" href="#${id}-act-${k - 1}">← Précédent</a>` : ''}
         <a class="btn discret" href="${k + 1 < n ? `#${id}-act-${k + 1}` : `#${id}`}">${k + 1 < n ? 'Passer →' : 'Retour au module'}</a></nav>`;
@@ -228,7 +230,9 @@
       const r = fin.querySelector('[data-refaire]'); if (r) r.onclick = e => { e.preventDefault(); vueActivite(id, k); };
       fin.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
-    ({ lecon, cartes, association, qcm, surligneur, tri, fiche })[a.type](a, zone, terminer);
+    /* Dans un bilan, les questions liées à une autre œuvre que celle de la classe sont retirées. */
+    const act = Object.assign({}, a, { _cle: id + '-' + a.id }, a.questions ? { questions: a.questions.filter(q => actDansBac(id, q)) } : {});
+    ({ lecon, cartes, association, qcm, surligneur, tri, fiche, ordre, atelier })[a.type](act, zone, terminer);
   }
 
   /* ---------- Types d'activités ---------- */
@@ -236,7 +240,7 @@
     zone.innerHTML = `<div class="blocs">${a.blocs.map(b => `<section class="bloc">
       ${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}${b.texte ? `<p>${esc(b.texte)}</p>` : ''}
       ${b.liste ? `<ul>${b.liste.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-      ${b.exemple ? `<blockquote>${esc(b.exemple)}</blockquote>` : ''}</section>`).join('')}</div>
+      ${b.exemple ? `<blockquote>${esc(b.exemple).replace(/\n/g, '<br>')}</blockquote>` : ''}</section>`).join('')}</div>
       <p class="rangee"><button class="btn principal" data-lu>J'ai lu, je continue</button></p>`;
     zone.querySelector('[data-lu]').onclick = e => { e.target.closest('.rangee').remove(); terminer(null); };
   }
@@ -377,6 +381,55 @@
       <p class="rangee"><button class="btn" data-imprimer>Imprimer la fiche</button><button class="btn principal" data-fini>C'est noté</button></p>`;
     zone.querySelector('[data-imprimer]').onclick = () => { try { window.print(); } catch (e) { /* impression indisponible ici */ } };
     zone.querySelector('[data-fini]').onclick = e => { e.target.closest('.rangee').querySelector('[data-fini]').remove(); terminer(null); };
+  }
+
+  /* Remettre dans l'ordre : on touche les étapes une à une, dans le bon ordre. */
+  function ordre(a, zone, terminer) {
+    zone.innerHTML = `<ol class="range"></ol><div class="vrac col">${melange(a.etapes.map((t, i) => ({ t, i }))).map(x => `<button class="tuile" data-i="${x.i}">${esc(x.t)}</button>`).join('')}</div>
+      <p class="retour petit" aria-live="polite">Touche d'abord l'étape n° 1.</p>`;
+    let n = 0, erreurs = 0;
+    const liste = zone.querySelector('.range'), info = zone.querySelector('.retour');
+    zone.querySelectorAll('.vrac .tuile').forEach(b => b.onclick = () => {
+      if (Number(b.dataset.i) === n) {
+        const li = document.createElement('li'); li.textContent = a.etapes[n]; liste.appendChild(li);
+        b.remove(); n++;
+        info.textContent = n < a.etapes.length ? `Oui ! Maintenant l'étape n° ${n + 1}.` : (a.bravo || 'Tout est dans l\'ordre.');
+        if (n === a.etapes.length) terminer(a.etapes.length / (a.etapes.length + erreurs));
+      } else {
+        erreurs++;
+        info.textContent = 'Pas encore celle-ci. Cherche ce qui vient juste après.';
+        b.classList.add('faux'); setTimeout(() => b.classList.remove('faux'), 600);
+      }
+    });
+  }
+
+  /* Atelier d'écriture : l'élève écrit, voit son nombre de mots, puis compare avec un exemple. */
+  const compterMots = t => {
+    const propre = t.replace(/aujourd['’]hui/gi, 'aujourdhui').replace(/['’]/g, ' ');
+    return (propre.match(/[^\s.,;:!?«»"()…–—]+/g) || []).length;
+  };
+  function atelier(a, zone, terminer) {
+    const cle = a._cle || a.id;
+    zone.innerHTML = `${a.texte ? `<blockquote class="texte-source">${a.texte.split('\n').map(esc).join('<br>')}</blockquote>${a.source ? `<p class="source">${esc(a.source)}</p>` : ''}` : ''}
+      ${a.aide ? `<ul class="aide-liste">${a.aide.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <label class="ecrire"><span>${esc(a.question || 'À toi d\'écrire')}</span>
+      <textarea rows="${a.lignes || 8}" spellcheck="true" placeholder="Écris ici. Ton texte est gardé sur ton appareil."></textarea></label>
+      <p class="compte petit" aria-live="polite"></p>
+      <p class="rangee"><button class="btn" data-modele>Voir un exemple de réponse</button><button class="btn principal" data-fini>J'ai terminé</button></p>
+      <div class="modele" hidden><h3>Un exemple possible</h3>${a.modele.split('\n').map(l => `<p>${esc(l)}</p>`).join('')}${a.apres ? `<p class="petit">${esc(a.apres)}</p>` : ''}</div>`;
+    const ta = zone.querySelector('textarea'), c = zone.querySelector('.compte');
+    ta.value = etat.brouillons[cle] || '';
+    const maj = () => {
+      const n = compterMots(ta.value);
+      let msg = `${n} mot${n > 1 ? 's' : ''}`;
+      if (a.mots) msg += n < a.mots[0] ? ` · vise entre ${a.mots[0]} et ${a.mots[1]} mots` : n > a.mots[1] ? ` · trop long : ${a.mots[1]} mots au maximum` : ' · dans la bonne fourchette';
+      c.textContent = msg;
+      c.className = 'compte petit' + (a.mots && n >= a.mots[0] && n <= a.mots[1] ? ' dans' : '');
+    };
+    ta.oninput = () => { etat.brouillons[cle] = ta.value; sauver(); maj(); };
+    maj();
+    zone.querySelector('[data-modele]').onclick = e => { zone.querySelector('.modele').hidden = false; e.target.remove(); };
+    zone.querySelector('[data-fini]').onclick = e => { e.target.remove(); terminer(null); };
   }
 
   /* ---------- Aiguillage ---------- */

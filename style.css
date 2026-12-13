@@ -201,3 +201,19 @@ blockquote{margin:10px 0;padding:12px 16px;background:var(--carte);border:2px da
 .coche input{width:22px;height:22px;accent-color:var(--encre-fond);flex:none}
 .carte-m.bonus{border-style:dashed;background:var(--doux)}
 .activites.bonus a{border-style:dashed}
+
+/* Remettre dans l'ordre */
+.range{display:grid;gap:8px;padding-left:28px;margin:0 0 14px;max-width:700px}
+.range li{padding:10px 14px;border-radius:10px;background:var(--surl);color:var(--surl-ink)}
+.vrac.col{flex-direction:column;align-items:stretch;max-width:700px}
+.vrac.col .tuile{width:100%}
+
+/* Atelier d'écriture */
+.texte-source{font-style:normal;line-height:1.7}
+.aide-liste{background:var(--doux);border-radius:12px;padding:12px 14px 12px 34px;max-width:760px}
+.ecrire{display:flex;flex-direction:column;gap:8px;font-weight:700;max-width:760px}
+.ecrire textarea{font:16px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;padding:12px;border-radius:12px;border:2px solid var(--trait);background:var(--carte);color:var(--ink);width:100%;resize:vertical}
+.ecrire textarea:focus{border-color:var(--encre);outline:none}
+.compte.dans{color:var(--vert);font-weight:700}
+.modele{max-width:760px;padding:14px 18px;border-left:5px solid var(--rouge);background:var(--doux);border-radius:0 12px 12px 0}
+.patience{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--carte);border-left:4px solid var(--rouge);font-size:15px}
