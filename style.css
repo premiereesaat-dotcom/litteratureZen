@@ -193,3 +193,11 @@ blockquote{margin:10px 0;padding:12px 16px;background:var(--carte);border:2px da
   .bandeau,.pied,.fil,.consigne,.suite,.rangee,h1{display:none}
   .fiche section{break-inside:avoid}
 }
+
+/* Mon parcours : bac ou culture générale */
+.espace{margin-top:22px}
+.coches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}
+.coche{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-radius:10px;background:var(--carte);border:2px solid var(--trait);cursor:pointer}
+.coche input{width:22px;height:22px;accent-color:var(--encre-fond);flex:none}
+.carte-m.bonus{border-style:dashed;background:var(--doux)}
+.activites.bonus a{border-style:dashed}

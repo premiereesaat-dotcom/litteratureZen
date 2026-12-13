@@ -11,16 +11,27 @@
 
   /* ---------- Progression enregistrée dans le navigateur ---------- */
   const CLE = 'encre-francais-v1';
-  let etat = { modules: {}, oeuvres: {}, test: null };
+  let etat = { modules: {}, oeuvres: {}, horsBac: {}, test: null };
   try { const s = JSON.parse(localStorage.getItem(CLE)); if (s && s.modules) etat = Object.assign(etat, s); } catch (e) { /* stockage indisponible */ }
   let stockageOk = true;
   const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { stockageOk = false; } };
   const suivi = id => (etat.modules[id] = etat.modules[id] || { acts: {}, final: null });
   const valide = id => { const m = etat.modules[id]; return !!(m && m.final != null && m.final >= 0.7); };
+  /* Mon parcours : chaque module compte pour le bac, sauf si l'élève le range en culture générale.
+     Dans un module d'œuvres, une activité liée à une autre œuvre que celle de la classe devient un bonus. */
+  etat.horsBac = etat.horsBac || {};
+  const dansBac = id => !etat.horsBac[id];
+  const actDansBac = (id, a) => {
+    if (a.oeuvre == null) return true;
+    const objet = a.objet != null ? a.objet : DATA[id] && DATA[id].objet;
+    const choix = etat.oeuvres[objet];
+    return choix == null || choix === a.oeuvre;
+  };
   const avancement = id => {
     const d = DATA[id], m = etat.modules[id];
     if (!d || !m) return 0;
-    return d.activites.filter(a => m.acts[a.id] && m.acts[a.id].fait).length / d.activites.length;
+    const acts = d.activites.filter(a => actDansBac(id, a));
+    return acts.length ? acts.filter(a => m.acts[a.id] && m.acts[a.id].fait).length / acts.length : 0;
   };
   const indexDe = id => PLAN.findIndex(p => p.id === id);
 
@@ -85,16 +96,18 @@
   /* ---------- Accueil ---------- */
   function vueAccueil() {
     const dispo = PLAN.filter(p => DATA[p.id]);
-    const nbValides = PLAN.filter(p => valide(p.id)).length;
+    const mesModules = PLAN.filter(p => dansBac(p.id));
+    const nbValides = mesModules.filter(p => valide(p.id)).length;
     const j = jours(window.DATES.ecrit);
     const familles = [...new Set(PLAN.map(p => p.famille))];
     const carte = p => {
       const ok = !!DATA[p.id], a = avancement(p.id), v = valide(p.id);
-      const etiquette = !ok ? 'Bientôt' : v ? 'Validé' : a > 0 ? 'En cours' : 'À découvrir';
+      const bac = dansBac(p.id);
+      const etiquette = !ok ? 'Bientôt' : v ? 'Validé' : !bac ? 'Culture G' : a > 0 ? 'En cours' : 'À découvrir';
       const inner = `${dessin(p.dessin)}<span class="c-txt"><b>${esc(p.titre)}</b><span>${esc(p.resume)}</span>
         ${ok ? `<span class="barre"><i style="width:${Math.round(a * 100)}%"></i></span>` : ''}</span>
         <span class="pastille ${v ? 'ok' : ''}">${etiquette}</span>`;
-      return ok ? `<a class="carte-m" href="#${p.id}">${inner}</a>` : `<div class="carte-m bientot">${inner}</div>`;
+      return ok ? `<a class="carte-m ${bac ? '' : 'bonus'}" href="#${p.id}">${inner}</a>` : `<div class="carte-m bientot ${bac ? '' : 'bonus'}">${inner}</div>`;
     };
     const conseil = etat.test ? `<p class="petit">Ton test conseille de commencer par : ${etat.test.conseil.map(id => { const p = PLAN[indexDe(id)]; return p ? `<a href="#${p.id}">${esc(p.titre)}</a>` : ''; }).join(', ') || 'ce que tu veux, tout va bien'}.</p>` : '';
     vue.innerHTML = `
@@ -104,7 +117,7 @@
           <p>Méthodes pas à pas, jeux, quiz et fiches mémo pour l'épreuve anticipée de français en première technologique. À ton rythme, dans l'ordre que tu veux.</p>
           <div class="chiffres">
             ${j > 0 ? `<div><b>J-${j}</b><span>avant l'écrit, le 15 juin 2027</span></div>` : ''}
-            <div><b>${nbValides}/${PLAN.length}</b><span>modules validés</span></div>
+            <div><b>${nbValides}/${mesModules.length}</b><span>modules de ton parcours validés</span></div>
           </div>
           <div class="rangee">
             <a class="btn principal" href="#test">${dessin('test', 'hp')}${etat.test ? 'Refaire le test' : 'Faire le test de départ'}</a>
@@ -114,20 +127,30 @@
         </div>
         ${window.DESSIN_ACCUEIL}
       </section>
-      ${familles.map(f => `<section class="famille"><h2>${esc(f)}</h2><div class="grille">${PLAN.filter(p => p.famille === f).map(carte).join('')}</div></section>`).join('')}
       <section class="mes-oeuvres">
-        <div class="titre-ic">${dessin('oeuvres', 'ic grand')}<div><h2>Mes œuvres de l'année</h2><p>Ton professeur a choisi une œuvre par objet d'étude. Indique-les ici : les modules mettront ces œuvres en avant.</p></div></div>
+        <div class="titre-ic">${dessin('oeuvres', 'ic grand')}<div><h2>Mon parcours</h2><p>Ton professeur ne traite pas toutes les œuvres. Choisis celles de ta classe et les modules que tu travailles pour le bac. Tout le reste demeure ouvert, en culture générale : tu peux le faire quand tu veux, ça ne compte pas dans ta progression.</p></div></div>
+        <h3>Mes œuvres de l'année</h3>
         <div class="grille-o">${window.OEUVRES.map((o, i) => `
           <label><span>${esc(o.objet)}</span>
             <select data-oeuvre="${i}"><option value="">Je ne sais pas encore</option>${o.liste.map((t, k) => `<option value="${k}" ${String(etat.oeuvres[i]) === String(k) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
           </label>`).join('')}</div>
+        <h3 class="espace">Les modules que je travaille pour le bac</h3>
+        <p class="petit">Décoche un module pour le ranger en culture générale. Par exemple, si tu as déjà choisi le commentaire, la contraction et l'essai peuvent devenir un bonus.</p>
+        <div class="coches">${PLAN.map(p => `<label class="coche"><input type="checkbox" data-bac="${p.id}" ${dansBac(p.id) ? 'checked' : ''}><span>${esc(p.titre)}</span></label>`).join('')}</div>
       </section>
+      ${familles.map(f => `<section class="famille"><h2>${esc(f)}</h2><div class="grille">${PLAN.filter(p => p.famille === f).map(carte).join('')}</div></section>`).join('')}
       ${blocInstaller()}
       ${stockageOk ? '' : '<p class="petit">Ton navigateur n\'enregistre pas la progression (navigation privée ?).</p>'}
       ${dispo.length < PLAN.length ? `<p class="petit">${dispo.length} module${dispo.length > 1 ? 's' : ''} en ligne sur ${PLAN.length}. Les autres arrivent bientôt.</p>` : ''}`;
     vue.querySelectorAll('[data-oeuvre]').forEach(s => s.onchange = () => {
       if (s.value === '') delete etat.oeuvres[s.dataset.oeuvre]; else etat.oeuvres[s.dataset.oeuvre] = Number(s.value);
       sauver();
+    });
+    vue.querySelectorAll('[data-bac]').forEach(c => c.onchange = () => {
+      if (c.checked) delete etat.horsBac[c.dataset.bac]; else etat.horsBac[c.dataset.bac] = true;
+      sauver();
+      const y = scrollY; vueAccueil(); scrollTo(0, y);
+      const n = vue.querySelector(`[data-bac="${c.dataset.bac}"]`); if (n) n.focus();
     });
   }
 
@@ -158,15 +181,25 @@
     const p = PLAN[indexDe(id)], d = DATA[id];
     if (!d) { vue.innerHTML = `<nav class="fil"><a href="#">Accueil</a></nav><h1>${esc(p.titre)}</h1><p>Ce module arrive bientôt.</p>`; return; }
     const m = suivi(id);
-    const prochaine = d.activites.findIndex(a => !(m.acts[a.id] && m.acts[a.id].fait));
+    const prochaine = d.activites.findIndex(a => actDansBac(id, a) && !(m.acts[a.id] && m.acts[a.id].fait));
+    const ligne = (a, k) => {
+      const s = m.acts[a.id];
+      return `<li><a href="#${id}-act-${k}" class="${s && s.fait ? 'fait' : ''}"><span class="num">${s && s.fait ? '✓' : k + 1}</span><span>${esc(a.titre)}</span>${s && s.score != null ? `<span class="pastille ${s.score >= 0.7 ? 'ok' : ''}">${pct(s.score)}</span>` : ''}</a></li>`;
+    };
+    const bonus = d.activites.map((a, k) => [a, k]).filter(([a]) => !actDansBac(id, a));
     vue.innerHTML = `<nav class="fil"><a href="#">Accueil</a> · ${esc(p.famille)}</nav>
       <section class="entete">${dessin(p.dessin, 'ic grand')}<div><h1>${esc(p.titre)}</h1><p>${esc(d.intro)}</p>
       ${m.final != null ? `<p><b>Bilan : ${pct(m.final)}</b> ${valide(id) ? '· module validé' : '· encore un effort, 70 % pour valider'}</p>` : ''}
-      <p class="rangee"><a class="btn principal" href="#${id}-act-${prochaine < 0 ? 0 : prochaine}">${prochaine <= 0 ? (prochaine < 0 ? 'Tout revoir' : 'Commencer') : 'Continuer'}</a></p></div></section>
-      <ol class="activites">${d.activites.map((a, k) => {
-        const s = m.acts[a.id];
-        return `<li><a href="#${id}-act-${k}" class="${s && s.fait ? 'fait' : ''}"><span class="num">${s && s.fait ? '✓' : k + 1}</span><span>${esc(a.titre)}</span>${s && s.score != null ? `<span class="pastille ${s.score >= 0.7 ? 'ok' : ''}">${pct(s.score)}</span>` : ''}</a></li>`;
-      }).join('')}</ol>`;
+      <p class="rangee"><a class="btn principal" href="#${id}-act-${prochaine < 0 ? 0 : prochaine}">${prochaine <= 0 ? (prochaine < 0 ? 'Tout revoir' : 'Commencer') : 'Continuer'}</a>
+        <label class="coche"><input type="checkbox" data-bac-m ${dansBac(id) ? 'checked' : ''}><span>Je travaille ce module pour le bac</span></label></p>
+      ${dansBac(id) ? '' : '<p class="petit">Ce module est rangé en culture générale : fais-le librement, il ne compte pas dans ta progression.</p>'}</div></section>
+      <ol class="activites">${d.activites.map((a, k) => actDansBac(id, a) ? ligne(a, k) : '').join('')}</ol>
+      ${bonus.length ? `<h2 class="espace">Pour ta culture générale</h2><p class="petit">Ces activités portent sur des œuvres que ta classe n'étudie pas. Elles sont en bonus, et tu peux changer tes œuvres dans « Mon parcours », sur l'accueil.</p>
+        <ol class="activites bonus">${bonus.map(([a, k]) => ligne(a, k)).join('')}</ol>` : ''}`;
+    vue.querySelector('[data-bac-m]').onchange = e => {
+      if (e.target.checked) delete etat.horsBac[id]; else etat.horsBac[id] = true;
+      sauver(); vueModule(id);
+    };
   }
 
   /* ---------- Une activité ---------- */
